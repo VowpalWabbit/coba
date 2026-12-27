@@ -94,6 +94,18 @@ class BanditUCBLearner_Tests(unittest.TestCase):
         #the last time all actions have the same value so we pick randomly
         self.assertEqual([1/3,1/3,1/3],[learner.score(None, actions, a) for a in actions])
 
+    def test_first_reward_counts_towards_mean_and_variance(self):
+        learner,actions = BanditUCBLearner(),[1,2]
+        learner.learn(None, 1, 1, .5)
+        learner.learn(None, 2, 0, .5)
+        learner.learn(None, 1, 0, .5)
+        learner.learn(None, 2, 1, .5)
+
+        # Same rewards in opposite order give both actions the same UCB.
+        self.assertEqual([.5,.5], [learner.score(None, actions, a) for a in actions])
+        self.assertEqual(.5, learner._v[1].variance)
+        self.assertEqual(.5, learner._v[2].variance)
+
     def test_learn_predict_best1(self):
         learner,actions = BanditUCBLearner(),[1,2,3,4]
         learner.learn(None, 1, 1, None)

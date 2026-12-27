@@ -119,9 +119,10 @@ class BanditUCBLearner(Learner):
             self._v[action] = OnlineVariance()
 
         else:
-            self._m[action] = (1-1/self._s[action]) * self._m[action] + 1/self._s[action] * reward
             self._s[action] += 1
-            self._v[action].update(reward)
+            self._m[action] = (1-1/self._s[action]) * self._m[action] + 1/self._s[action] * reward
+
+        self._v[action].update(reward)
 
     def _Avg_R_UCB(self, action: 'Action') -> float:
         """Produce the estimated upper confidence bound (UCB) for E[R|A].
