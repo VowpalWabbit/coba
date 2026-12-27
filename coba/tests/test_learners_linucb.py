@@ -62,6 +62,17 @@ class LinUCBLearner_Tests(unittest.TestCase):
         self.assertAlmostEqual(counts[(2,.33)]/sum(counts.values()),.33, delta=.05)
         self.assertAlmostEqual(counts[(3,.33)]/sum(counts.values()),.33, delta=.05)
 
+    def test_infinite_alpha_prefers_largest_bound(self):
+        learner = LinUCBLearner(alpha=float('inf'), features=['a'])
+        actions = [(1,0,0), (0,1,0), (0,0,1)]
+        learner.learn(None, actions[0], 1, 1/3)
+
+        self.assertEqual([0,.5,.5], [learner.score(None, actions, a) for a in actions])
+
+    def test_infinite_alpha_zero_bound(self):
+        learner = LinUCBLearner(alpha=float('inf'), features=['a'])
+        self.assertEqual((1,1), learner.predict(None, [0,1]))
+
     def test_learn_something(self):
         learner = LinUCBLearner(alpha=0.2, features='a')
         for _ in range(30):

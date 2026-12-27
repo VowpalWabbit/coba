@@ -32,9 +32,8 @@ class LinUCBLearner(Learner):
 
         Args:
             alpha: This parameter controls the exploration rate of the algorithm. A value of 0 will cause actions
-                to be selected based on the current best point estimate (i.e., no exploration) while a value of inf
-                means that actions will be selected based solely on the estimated uper bound for each action (i.e.,
-                we will always take actions that have the largest upper bound on their point estimate).
+                to be selected based on the current best point estimate (i.e., no exploration) while a value of
+                `inf` selects actions with the largest uncertainty, ignoring their point estimates.
             features: Feature set interactions to use when calculating action value estimates. Context features
                 are indicated by x's while action features are indicated by a's. For example, xaa means to cross the
                 features between context and actions and actions.
@@ -76,11 +75,16 @@ class LinUCBLearner(Learner):
         context = context or []
         features = np.array([self._X_encoder.encode(x=context,a=action) for action in actions]).T
 
-        point_estimate = self._theta @ features
-        point_bounds   = np.einsum('ij,ij->j', self._A_inv @ features, features) #== np.diagonal(features.T @ self._A_inv @ features)
+        point_bounds = np.einsum('ij,ij->j', self._A_inv @ features, features) #== np.diagonal(features.T @ self._A_inv @ features)
 
-        action_values = point_estimate + self._alpha*np.sqrt(point_bounds)
-        max_indexes   = np.where(action_values == np.amax(action_values))[0]
+        if self._alpha == float('inf'):
+            # Rank by uncertainty alone without multiplying by infinity.
+            action_values = point_bounds
+        else:
+            point_estimate = self._theta @ features
+            action_values = point_estimate + self._alpha*np.sqrt(point_bounds)
+
+        max_indexes = np.where(action_values == np.amax(action_values))[0]
 
         return [int(ind in max_indexes)/len(max_indexes) for ind in range(len(actions))]
 
